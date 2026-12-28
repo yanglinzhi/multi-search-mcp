@@ -159,7 +159,7 @@ func Defaults() Settings {
 	return Settings{
 		Search: SearchSettings{
 			Strategy:       "fallback",
-			Order:          []string{"tavily", "exa", "parallel", "brave", "firecrawl", "jina"},
+			Order:          []string{"tavily", "exa", "parallel", "keenable", "brave", "firecrawl", "jina"},
 			Rotation:       "priority",
 			FanoutCount:    3,
 			MaxResults:     8,
@@ -169,7 +169,7 @@ func Defaults() Settings {
 			MaxKeyAttempts: 4,
 		},
 		Extract: ExtractSettings{
-			Order:    []string{"tavily", "exa", "parallel", "jina_local", "jina", "firecrawl"},
+			Order:    []string{"tavily", "exa", "parallel", "keenable", "jina_local", "jina", "firecrawl"},
 			MaxChars: 20000,
 			CacheTTL: Duration(30 * time.Minute),
 		},
@@ -188,6 +188,7 @@ func Defaults() Settings {
 			"firecrawl": p(45*time.Second, 0.8),
 			"jina":       p(45*time.Second, 0.7),
 			"jina_local": p(45*time.Second, 0.8),
+			"keenable":   p(30*time.Second, 1.0),
 		},
 		LogQueries:       true,
 		LogRetentionDays: 30,
@@ -335,7 +336,7 @@ func Load(path string) (*Config, error) {
 }
 
 // ProviderNames lists every built-in provider.
-var ProviderNames = []string{"tavily", "exa", "parallel", "brave", "firecrawl", "jina", "jina_local"}
+var ProviderNames = []string{"tavily", "exa", "parallel", "brave", "firecrawl", "jina", "jina_local", "keenable"}
 
 // SplitKeys splits a list of keys separated by commas, semicolons, spaces or newlines.
 func SplitKeys(s string) []string {

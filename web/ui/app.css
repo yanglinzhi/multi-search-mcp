@@ -47,6 +47,7 @@
   --c-firecrawl: #e11d48;
   --c-jina: #16a34a;
   --c-jina_local: #059669;
+  --c-keenable: #0284c7;
 }
 
 [data-theme="dark"] {
@@ -92,6 +93,7 @@
   --c-firecrawl: #f43f5e;
   --c-jina: #22c55e;
   --c-jina_local: #10b981;
+  --c-keenable: #38bdf8;
 }
 
 * { box-sizing: border-box; }

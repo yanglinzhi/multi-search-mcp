@@ -12,7 +12,7 @@ data_dir: ./data            # SQLite database (keys, usage, activity) — keep i
 
 # Keys can be added here, through environment variables
 # (TAVILY_API_KEYS, EXA_API_KEYS, PARALLEL_API_KEYS, BRAVE_API_KEYS,
-#  FIRECRAWL_API_KEYS, JINA_API_KEYS — comma or newline separated),
+#  FIRECRAWL_API_KEYS, JINA_API_KEYS, KEENABLE_API_KEYS — comma or newline separated),
 # or — easiest — in the admin UI. Keys from this file/env are imported on every start.
 keys:
   tavily: []
@@ -21,7 +21,7 @@ keys:
 
 search:
   strategy: fallback        # fallback (cheapest) | fanout (query several, merge)
-  order: [tavily, exa, parallel, brave, firecrawl, jina]
+  order: [tavily, exa, parallel, keenable, brave, firecrawl, jina]
   rotation: priority        # priority | round_robin | weighted
   fanout_count: 3
   max_results: 8
@@ -31,7 +31,7 @@ search:
   max_key_attempts: 4       # keys tried per provider before moving on
 
 extract:
-  order: [tavily, exa, parallel, jina_local, jina, firecrawl]
+  order: [tavily, exa, parallel, keenable, jina_local, jina, firecrawl]
   max_chars: 20000
   cache_ttl: 30m
 
