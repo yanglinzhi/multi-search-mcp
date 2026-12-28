@@ -46,7 +46,7 @@ Usage:
   searchhub version
 
 Config file default: ./searchhub.yaml (or $SEARCHHUB_CONFIG). Keys can also come from
-TAVILY_API_KEYS, EXA_API_KEYS, PARALLEL_API_KEYS, BRAVE_API_KEYS, FIRECRAWL_API_KEYS, JINA_API_KEYS
+TAVILY_API_KEYS, EXA_API_KEYS, PARALLEL_API_KEYS, BRAVE_API_KEYS, FIRECRAWL_API_KEYS, JINA_API_KEYS, KEENABLE_API_KEYS
 (comma/newline separated).
 `
 

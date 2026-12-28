@@ -29,7 +29,7 @@ const ClientIDHeader = "X-Searchhub-Client-Id"
 // example a rate limit). A nil Guard allows everything.
 type Guard func(h http.Header) (allowed []string, err error)
 
-const instructions = `searchhub aggregates several web search APIs (Tavily, Exa, Parallel, Brave, Firecrawl, Jina) behind one pool of API keys with automatic key rotation and failover.
+const instructions = `searchhub aggregates several web search APIs (Tavily, Exa, Parallel, Keenable, Brave, Firecrawl, Jina) behind one pool of API keys with automatic key rotation and failover.
 - web_search: find pages. Default strategy "fallback" uses one provider (cheapest). Use strategy "fanout" only when recall matters (merges several providers; costs more).
 - web_extract: read full page content for URLs from search results. Long pages are paginated with start_index.
 - search_status: see which providers/keys are healthy if searches fail.
@@ -42,7 +42,7 @@ func New(eng *search.Engine, version string, guard Guard) *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:  "web_search",
 		Title: "Web search",
-		Description: "Search the web through a pool of providers (Tavily, Exa, Parallel, Brave, Firecrawl, Jina) and keys, with automatic failover. " +
+		Description: "Search the web through a pool of providers (Tavily, Exa, Parallel, Keenable, Brave, Firecrawl, Jina) and keys, with automatic failover. " +
 			"Returns titles, URLs, dates and relevant excerpts. Use web_extract to read a full page.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: ptr(true)},
 	}, t.search)
@@ -87,7 +87,7 @@ type SearchIn struct {
 	Query          string   `json:"query" jsonschema:"What to search for: keywords or a natural-language question."`
 	MaxResults     int      `json:"max_results,omitempty" jsonschema:"Number of results, 1-30 (default 8)."`
 	Strategy       string   `json:"strategy,omitempty" jsonschema:"fallback (default): first provider that returns results. fanout: query several providers at once and merge (better recall, costs more)."`
-	Providers      []string `json:"providers,omitempty" jsonschema:"Only use these providers, in this order: tavily, exa, parallel, brave, firecrawl, jina."`
+	Providers      []string `json:"providers,omitempty" jsonschema:"Only use these providers, in this order: tavily, exa, parallel, keenable, brave, firecrawl, jina."`
 	Depth          string   `json:"depth,omitempty" jsonschema:"fast, basic (default) or advanced (deeper search, slower, may cost more)."`
 	Topic          string   `json:"topic,omitempty" jsonschema:"general (default), news or finance."`
 	TimeRange      string   `json:"time_range,omitempty" jsonschema:"Only pages published in the last day, week, month or year."`
@@ -107,7 +107,7 @@ type ExtractIn struct {
 	MaxChars   int      `json:"max_chars,omitempty" jsonschema:"Max characters returned per page (default 20000)."`
 	StartIndex int      `json:"start_index,omitempty" jsonschema:"Character offset to continue reading a long page (use next_start from the previous call)."`
 	Depth      string   `json:"depth,omitempty" jsonschema:"basic (default) or advanced (renders harder pages; may cost more)."`
-	Providers  []string `json:"providers,omitempty" jsonschema:"Only use these providers, in this order: tavily, exa, parallel, jina_local, jina, firecrawl."`
+	Providers  []string `json:"providers,omitempty" jsonschema:"Only use these providers, in this order: tavily, exa, parallel, keenable, jina_local, jina, firecrawl."`
 	Format     string   `json:"format,omitempty" jsonschema:"markdown (default) or json."`
 	NoCache    bool     `json:"no_cache,omitempty" jsonschema:"Bypass the page cache."`
 }

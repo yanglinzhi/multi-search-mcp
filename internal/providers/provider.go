@@ -113,6 +113,7 @@ func Registry(live *config.Live) map[string]Provider {
 		"firecrawl": &Firecrawl{h: h},
 		"jina":       &Jina{h: h},
 		"jina_local": &JinaLocal{h: h},
+		"keenable":   &Keenable{h: h},
 	}
 }
 
@@ -255,7 +256,7 @@ func redact(s, key string) string {
 	return keyLike.ReplaceAllString(s, "[REDACTED]")
 }
 
-var keyLike = regexp.MustCompile(`\b(tvly-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{16,}|fc-[A-Za-z0-9]{16,}|jina_[A-Za-z0-9]{16,})`)
+var keyLike = regexp.MustCompile(`\b(tvly-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{16,}|fc-[A-Za-z0-9]{16,}|jina_[A-Za-z0-9]{16,}|keen_[A-Za-z0-9_-]{12,})`)
 
 func trunc(s string, n int) string {
 	if len(s) <= n {

@@ -5,8 +5,8 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmtN = (n) => (n ?? 0).toLocaleString();
-const TITLES = { tavily: "Tavily", exa: "Exa", parallel: "Parallel", brave: "Brave", firecrawl: "Firecrawl", jina: "Jina", jina_local: "本地 Jina" };
-const AUTH = { tavily: "Authorization: Bearer", exa: "x-api-key", firecrawl: "Authorization: Bearer", parallel: "x-api-key", brave: "X-Subscription-Token", jina: "Authorization: Bearer", jina_local: "Authorization: Bearer" };
+const TITLES = { tavily: "Tavily", exa: "Exa", parallel: "Parallel", keenable: "Keenable", brave: "Brave", firecrawl: "Firecrawl", jina: "Jina", jina_local: "本地 Jina" };
+const AUTH = { tavily: "Authorization: Bearer", exa: "x-api-key", firecrawl: "Authorization: Bearer", parallel: "x-api-key", keenable: "X-API-Key", brave: "X-Subscription-Token", jina: "Authorization: Bearer", jina_local: "Authorization: Bearer" };
 const P = { me: null, tab: "claude", newKey: null };
 
 async function api(method, path, body) {

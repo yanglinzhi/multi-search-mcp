@@ -8,8 +8,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const fmtN = (n) => (n ?? 0).toLocaleString();
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const ORIGIN = () => S.me?.public_url || location.origin;
-const PROVIDERS = ["tavily", "exa", "parallel", "brave", "firecrawl", "jina", "jina_local"];
-const TITLES = { tavily: "Tavily", exa: "Exa", parallel: "Parallel", brave: "Brave", firecrawl: "Firecrawl", jina: "Jina", jina_local: "本地 Jina" };
+const PROVIDERS = ["tavily", "exa", "parallel", "keenable", "brave", "firecrawl", "jina", "jina_local"];
+const TITLES = { tavily: "Tavily", exa: "Exa", parallel: "Parallel", keenable: "Keenable", brave: "Brave", firecrawl: "Firecrawl", jina: "Jina", jina_local: "本地 Jina" };
 // Only known names reach CSS: provider names in logs can come from requests.
 const color = (p) => (PROVIDERS.includes(p) ? `var(--c-${p}, var(--accent))` : "var(--accent)");
 const STATUS_LABEL = { active: "正常", rate_limited: "限流中", exhausted: "额度用尽", invalid: "无效", disabled: "已停用", daily_cap: "达每日上限", monthly_cap: "达每月上限" };
@@ -473,7 +473,7 @@ function renderPlayground() {
       <label class="field">URL <span class="hint">每行一个，最多 10 个</span><textarea id="pu" rows="3" placeholder="https://example.com/article">${esc(P.urls || "")}</textarea></label>
       <div class="row" style="align-items:flex-end"><label class="field grow">关注点（可选）<input id="pf" value="${esc(P.focus || "")}" placeholder="想在页面里找什么"></label>
         <label class="field">最大字符数<input id="pm" type="number" value="${P.max_chars || 4000}" style="width:110px"></label>
-        <label class="field">Provider ${chips(P.providers, ["tavily", "exa", "parallel", "jina_local", "jina", "firecrawl"])}</label>
+        <label class="field">Provider ${chips(P.providers, ["tavily", "exa", "parallel", "keenable", "jina_local", "jina", "firecrawl"])}</label>
         <button class="primary" type="submit" ${P.busy ? "disabled" : ""}>${icon("play")} 抓取</button></div></form></div>`;
   return `<div class="page-head"><div><h1>调试台</h1><p>直接运行与 Agent 相同的工具调用，看清每次请求命中的是哪个 Provider 和 Key。</p></div></div>
     <div class="tabs"><button class="${P.tab === "search" ? "on" : ""}" data-act="play-tab" data-t="search">web_search</button><button class="${P.tab === "extract" ? "on" : ""}" data-act="play-tab" data-t="extract">web_extract</button></div>
@@ -489,7 +489,7 @@ function renderActivity() {
 }
 
 // ---------- clients & access ----------
-const PROXIED = ["tavily", "exa", "firecrawl", "parallel", "brave", "jina", "jina_local"];
+const PROXIED = ["tavily", "exa", "firecrawl", "parallel", "keenable", "brave", "jina", "jina_local"];
 
 function snippets(token) {
   const url = ORIGIN() + "/mcp";

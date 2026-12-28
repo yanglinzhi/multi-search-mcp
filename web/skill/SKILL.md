@@ -1,12 +1,12 @@
 ---
 name: searchhub-web-search
-description: Search the web and read web pages through SearchHub, a shared gateway to Tavily, Exa, Parallel, Brave, Firecrawl and Jina with automatic failover. Use when you need current information from the internet, facts you are unsure of, documentation, news, prices, or the full text of a URL. Needs the SEARCHHUB_API_KEY environment variable.
+description: Search the web and read web pages through SearchHub, a shared gateway to Tavily, Exa, Parallel, Keenable, Brave, Firecrawl and Jina with automatic failover. Use when you need current information from the internet, facts you are unsure of, documentation, news, prices, or the full text of a URL. Needs the SEARCHHUB_API_KEY environment variable.
 ---
 
 # SearchHub web search
 
 SearchHub is a web search gateway at `{{BASE_URL}}`. One call searches with the
-best available provider (Tavily, Exa, Parallel, Brave, Firecrawl, Jina) and fails
+best available provider (Tavily, Exa, Parallel, Keenable, Brave, Firecrawl, Jina) and fails
 over to another automatically, so you never manage provider keys.
 
 ## Setup
