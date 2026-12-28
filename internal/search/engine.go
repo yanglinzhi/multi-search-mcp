@@ -150,6 +150,8 @@ func (e *Engine) eligible(names []string, op string) (ok []string, skipped []Att
 			skipped = append(skipped, Attempt{Provider: n, Status: "skipped", Kind: "unsupported", Message: op + " not supported"})
 		case set.Providers[n].Disabled:
 			// silently skip disabled providers unless explicitly requested
+		case info.RequiresBaseURL && strings.TrimSpace(set.Providers[n].BaseURL) == "":
+			// no base_url configured for self-hosted provider: skip silently
 		case !keyless && !e.Pool.HasKeys(n):
 			// no keys configured: skip silently
 		default:

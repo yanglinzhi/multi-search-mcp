@@ -1104,7 +1104,19 @@ func (s *Server) portalMe(w http.ResponseWriter, r *http.Request) {
 	if len(provs) == 0 {
 		set := s.Eng.Live.Get()
 		for _, p := range config.ProviderNames {
-			if !set.Providers[p].Disabled && (s.Eng.Pool.HasKeys(p) || p == "jina") {
+			ps := set.Providers[p]
+			if ps.Disabled {
+				continue
+			}
+			prov, ok := s.Eng.Provs[p]
+			if !ok {
+				continue
+			}
+			info := prov.Info()
+			if info.RequiresBaseURL && strings.TrimSpace(ps.BaseURL) == "" {
+				continue
+			}
+			if s.Eng.Pool.HasKeys(p) || info.SearchKeyless || info.ExtractKeyless {
 				provs = append(provs, p)
 			}
 		}

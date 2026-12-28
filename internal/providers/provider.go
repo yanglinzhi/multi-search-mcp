@@ -83,7 +83,8 @@ type Info struct {
 	Search         bool   `json:"search"`
 	Extract        bool   `json:"extract"`
 	SearchKeyless  bool   `json:"search_keyless"`
-	ExtractKeyless bool   `json:"extract_keyless"`
+	ExtractKeyless  bool   `json:"extract_keyless"`
+	RequiresBaseURL bool   `json:"requires_base_url,omitempty"`
 	CostUnit       string `json:"cost_unit"`
 	SignupURL      string `json:"signup_url"`
 	KeyHint        string `json:"key_hint"`
@@ -110,7 +111,8 @@ func Registry(live *config.Live) map[string]Provider {
 		"parallel":  &Parallel{h: h},
 		"brave":     &Brave{h: h},
 		"firecrawl": &Firecrawl{h: h},
-		"jina":      &Jina{h: h},
+		"jina":       &Jina{h: h},
+		"jina_local": &JinaLocal{h: h},
 	}
 }
 

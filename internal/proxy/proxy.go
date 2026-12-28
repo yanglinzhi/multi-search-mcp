@@ -45,7 +45,8 @@ var Upstreams = map[string]Upstream{
 	"firecrawl": {Name: "firecrawl", Base: "https://api.firecrawl.dev", SetAuth: bearer},
 	"parallel":  {Name: "parallel", Base: "https://api.parallel.ai", SetAuth: xAPIKey},
 	"brave":     {Name: "brave", Base: "https://api.search.brave.com", SetAuth: func(h http.Header, k string) { h.Set("X-Subscription-Token", k) }},
-	"jina":      {Name: "jina", Base: "https://r.jina.ai", SetAuth: bearer, Keyless: true},
+	"jina":       {Name: "jina", Base: "https://r.jina.ai", SetAuth: bearer, Keyless: true},
+	"jina_local": {Name: "jina_local", Base: "", SetAuth: bearer, Keyless: true},
 }
 
 func exaClassify(status int, body []byte) apierr.Kind {
@@ -173,7 +174,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	parts := strings.SplitN(strings.TrimPrefix(r.URL.EscapedPath(), "/"), "/", 2)
 	up, ok := Upstreams[parts[0]]
 	if !ok || len(parts) < 2 || parts[1] == "" {
-		jsonErr(w, http.StatusNotFound, "unknown endpoint; use /tavily/..., /exa/..., /firecrawl/..., /parallel/..., /brave/... or /jina/...")
+		jsonErr(w, http.StatusNotFound, "unknown endpoint; use /tavily/..., /exa/..., /firecrawl/..., /parallel/..., /brave/..., /jina/... or /jina_local/...")
 		return
 	}
 	rest := "/" + parts[1]
@@ -226,6 +227,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	override := strings.TrimRight(h.Live.Provider(up.Name).BaseURL, "/")
 	if override != "" {
 		base = override
+	}
+	if base == "" {
+		jsonErr(w, http.StatusServiceUnavailable, up.Name+" base_url is not configured")
+		return
 	}
 	target := base + rest
 	if up.Name == "jina" && override == "" { // /jina/s/... -> s.jina.ai, anything else -> r.jina.ai

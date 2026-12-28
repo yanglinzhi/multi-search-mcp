@@ -31,7 +31,7 @@ search:
   max_key_attempts: 4       # keys tried per provider before moving on
 
 extract:
-  order: [tavily, exa, parallel, jina, firecrawl]
+  order: [tavily, exa, parallel, jina_local, jina, firecrawl]
   max_chars: 20000
   cache_ttl: 30m
 
@@ -56,6 +56,8 @@ providers:
     timeout: 45s
   # brave:
   #   disabled: true
+  # jina_local:
+  #   base_url: http://127.0.0.1:3000  # 自建 Jina Reader 地址，填了才生效
   # jina:
   #   base_url: ""             # override API endpoint (proxies)
 

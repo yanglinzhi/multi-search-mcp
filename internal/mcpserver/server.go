@@ -107,7 +107,7 @@ type ExtractIn struct {
 	MaxChars   int      `json:"max_chars,omitempty" jsonschema:"Max characters returned per page (default 20000)."`
 	StartIndex int      `json:"start_index,omitempty" jsonschema:"Character offset to continue reading a long page (use next_start from the previous call)."`
 	Depth      string   `json:"depth,omitempty" jsonschema:"basic (default) or advanced (renders harder pages; may cost more)."`
-	Providers  []string `json:"providers,omitempty" jsonschema:"Only use these providers, in this order: tavily, exa, parallel, jina, firecrawl."`
+	Providers  []string `json:"providers,omitempty" jsonschema:"Only use these providers, in this order: tavily, exa, parallel, jina_local, jina, firecrawl."`
 	Format     string   `json:"format,omitempty" jsonschema:"markdown (default) or json."`
 	NoCache    bool     `json:"no_cache,omitempty" jsonschema:"Bypass the page cache."`
 }
@@ -387,6 +387,8 @@ func FormatStatus(eng *search.Engine) string {
 		state := eng.Pool.StatusLine(n)
 		if set.Providers[n].Disabled {
 			state = "disabled"
+		} else if info.RequiresBaseURL && strings.TrimSpace(set.Providers[n].BaseURL) == "" {
+			state = "not configured (set base_url)"
 		} else if state == "no keys" && (info.SearchKeyless || info.ExtractKeyless) {
 			state = "no keys (keyless mode available)"
 		}
