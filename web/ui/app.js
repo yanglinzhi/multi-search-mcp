@@ -8,8 +8,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const fmtN = (n) => (n ?? 0).toLocaleString();
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const ORIGIN = () => S.me?.public_url || location.origin;
-const PROVIDERS = ["tavily", "exa", "parallel", "brave", "firecrawl", "jina"];
-const TITLES = { tavily: "Tavily", exa: "Exa", parallel: "Parallel", brave: "Brave", firecrawl: "Firecrawl", jina: "Jina" };
+const PROVIDERS = ["tavily", "exa", "parallel", "brave", "firecrawl", "jina", "jina_local"];
+const TITLES = { tavily: "Tavily", exa: "Exa", parallel: "Parallel", brave: "Brave", firecrawl: "Firecrawl", jina: "Jina", jina_local: "本地 Jina" };
 // Only known names reach CSS: provider names in logs can come from requests.
 const color = (p) => (PROVIDERS.includes(p) ? `var(--c-${p}, var(--accent))` : "var(--accent)");
 const STATUS_LABEL = { active: "正常", rate_limited: "限流中", exhausted: "额度用尽", invalid: "无效", disabled: "已停用", daily_cap: "达每日上限", monthly_cap: "达每月上限" };
@@ -150,6 +150,7 @@ function statusPill(s, extra) {
 
 function provHealth(p) {
   if (p.settings.disabled) return ["已停用", "disabled"];
+  if (p.requires_base_url && !(p.settings?.base_url || "").trim()) return ["未配置地址", "disabled"];
   if (!p.keys) return p.extract_keyless || p.search_keyless ? ["免 Key 可用", "skipped"] : ["未配置 Key", "disabled"];
   if (Object.keys(p.breaker_secs || {}).length) return ["已暂停", "error"];
   if (p.usable === 0) return ["不可用", "error"];
@@ -198,7 +199,7 @@ function provCard(p) {
     <div class="prov-top"><div class="prov-icon" style="background:${color(p.name)}">${esc(p.title[0])}</div>
       <div class="grow"><div class="prov-name">${esc(p.title)}</div><div class="prov-caps">${caps}${p.search_rank >= 0 ? ` · 搜索顺序第 ${p.search_rank + 1} 位` : ""}</div></div>
       <span class="pill s-${hs}">${h}</span></div>
-    <div>${keyBar(p)}<div class="legend" style="margin-top:6px">${p.keys ? Object.entries(p.by_status).map(([s, n]) => `<span><i class="dot" style="background:${STATUS_COLOR[s]}"></i>${n} ${esc((STATUS_LABEL[s] || s).toLowerCase())}</span>`).join("") : `<span>尚未添加 Key</span>`}</div></div>
+    <div>${keyBar(p)}<div class="legend" style="margin-top:6px">${p.keys ? Object.entries(p.by_status).map(([s, n]) => `<span><i class="dot" style="background:${STATUS_COLOR[s]}"></i>${n} ${esc((STATUS_LABEL[s] || s).toLowerCase())}</span>`).join("") : `<span>${p.requires_base_url && !(p.settings?.base_url || "").trim() ? "请在路由页配置 Base URL" : "尚未添加 Key"}</span>`}</div></div>
     <div class="prov-stats"><div><b>${fmtN(p.today.calls)}</b><span>今日调用</span></div><div><b>${p.today.calls ? pct(p.today.ok, p.today.calls) + "%" : "—"}</b><span>成功率</span></div><div><b>${p.today.calls ? (p.today.avg_latency_ms / 1000).toFixed(1) + "s" : "—"}</b><span>平均延迟</span></div></div>
     ${q}${brk}
     <div class="row small muted"><span>近 7 天花费：${cost(p.week.cost, p.cost_unit)}</span><span class="grow"></span>
@@ -383,7 +384,7 @@ function renderRouting() {
       const p = pinfo(n);
       const off = d.providers[n]?.disabled;
       return `<div class="item ${off ? "off" : ""}"><span class="rank">${i + 1}</span><span class="prov-icon" style="width:24px;height:24px;font-size:12px;border-radius:6px;background:${color(n)}">${esc(p.title[0])}</span>
-        <b class="grow">${esc(p.title)}</b><span class="muted small">${p.keys ? `${p.usable}/${p.keys} 个 Key` : (p[op + "_keyless"] ? "免 Key 可用" : "未配置 Key")}</span>
+        <b class="grow">${esc(p.title)}</b><span class="muted small">${p.requires_base_url && !(d.providers?.[n]?.base_url || "").trim() ? "未配置地址" : (p.keys ? `${p.usable}/${p.keys} 个 Key` : (p[op + "_keyless"] ? "免 Key 可用" : "未配置 Key"))}</span>
         <button class="ghost sm" data-act="order-move" data-key="${key}" data-i="${i}" data-d="-1" ${i === 0 ? "disabled" : ""}>${icon("up")}</button>
         <button class="ghost sm" data-act="order-move" data-key="${key}" data-i="${i}" data-d="1" ${i === list.length - 1 ? "disabled" : ""}>${icon("down")}</button>
         <button class="ghost sm" title="从列表中移除" data-act="order-remove" data-key="${key}" data-i="${i}">${icon("x")}</button></div>`;
@@ -464,7 +465,7 @@ function renderPlayground() {
         <label class="field">主题 ${sel("topic", [["", "通用"], ["news", "新闻"], ["finance", "财经"]])}</label>
         <label class="field">时间范围 ${sel("time_range", [["", "不限"], ["day", "近一天"], ["week", "近一周"], ["month", "近一月"], ["year", "近一年"]])}</label>
         <label class="field">结果数<input type="number" min="1" max="30" value="${P.max_results}" data-play="max_results" style="width:80px"></label>
-        <label class="field">Provider <span class="hint">不选 = 使用配置里的顺序</span>${chips(P.providers, PROVIDERS)}</label>
+        <label class="field">Provider <span class="hint">不选 = 使用配置里的顺序</span>${chips(P.providers, PROVIDERS.filter((p) => p !== "jina_local"))}</label>
         <div class="field" style="gap:6px;padding-top:4px"><label class="check"><input type="checkbox" ${P.include_answer ? "checked" : ""} data-play="include_answer"> 生成答案（Tavily）</label>
         <label class="check"><input type="checkbox" ${P.no_cache ? "checked" : ""} data-play="no_cache"> 跳过缓存</label></div>
       </div></div>`;
@@ -472,7 +473,7 @@ function renderPlayground() {
       <label class="field">URL <span class="hint">每行一个，最多 10 个</span><textarea id="pu" rows="3" placeholder="https://example.com/article">${esc(P.urls || "")}</textarea></label>
       <div class="row" style="align-items:flex-end"><label class="field grow">关注点（可选）<input id="pf" value="${esc(P.focus || "")}" placeholder="想在页面里找什么"></label>
         <label class="field">最大字符数<input id="pm" type="number" value="${P.max_chars || 4000}" style="width:110px"></label>
-        <label class="field">Provider ${chips(P.providers, ["tavily", "exa", "parallel", "jina", "firecrawl"])}</label>
+        <label class="field">Provider ${chips(P.providers, ["tavily", "exa", "parallel", "jina_local", "jina", "firecrawl"])}</label>
         <button class="primary" type="submit" ${P.busy ? "disabled" : ""}>${icon("play")} 抓取</button></div></form></div>`;
   return `<div class="page-head"><div><h1>调试台</h1><p>直接运行与 Agent 相同的工具调用，看清每次请求命中的是哪个 Provider 和 Key。</p></div></div>
     <div class="tabs"><button class="${P.tab === "search" ? "on" : ""}" data-act="play-tab" data-t="search">web_search</button><button class="${P.tab === "extract" ? "on" : ""}" data-act="play-tab" data-t="extract">web_extract</button></div>
@@ -488,7 +489,7 @@ function renderActivity() {
 }
 
 // ---------- clients & access ----------
-const PROXIED = ["tavily", "exa", "firecrawl", "parallel", "brave", "jina"];
+const PROXIED = ["tavily", "exa", "firecrawl", "parallel", "brave", "jina", "jina_local"];
 
 function snippets(token) {
   const url = ORIGIN() + "/mcp";
@@ -860,7 +861,7 @@ document.addEventListener("submit", async (e) => {
     if (!P.query) return;
     P.busy = true; render();
     try {
-      P.out = await api("POST", "/api/playground/search", { query: P.query, strategy: P.strategy, providers: P.providers, depth: P.depth, topic: P.topic, time_range: P.time_range, max_results: P.max_results, include_answer: P.include_answer, no_cache: P.no_cache });
+      P.out = await api("POST", "/api/playground/search", { query: P.query, strategy: P.strategy, providers: P.providers.filter((p) => p !== "jina_local"), depth: P.depth, topic: P.topic, time_range: P.time_range, max_results: P.max_results, include_answer: P.include_answer, no_cache: P.no_cache });
     } catch (err) { P.out = { error: err.message, outcome: null }; }
     P.busy = false; render(); loadOverview().catch(() => {});
   } else if (f === "play-extract") {

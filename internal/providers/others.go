@@ -251,7 +251,7 @@ func (j *Jina) Search(ctx context.Context, key string, r SearchRequest) (*Search
 	return resp, nil
 }
 
-func (j *Jina) Extract(ctx context.Context, key string, r ExtractRequest) (*ExtractResponse, error) {
+func jinaExtract(ctx context.Context, h *httpc, providerName, base, key string, headers map[string]string, r ExtractRequest) (*ExtractResponse, error) {
 	resp := &ExtractResponse{}
 	for _, u := range r.URLs {
 		var out struct {
@@ -265,7 +265,7 @@ func (j *Jina) Extract(ctx context.Context, key string, r ExtractRequest) (*Extr
 				} `json:"usage"`
 			} `json:"data"`
 		}
-		err := j.h.do(ctx, call{provider: "jina", method: "GET", url: "https://r.jina.ai/" + u, key: key, headers: j.headers(key)}, &out)
+		err := h.do(ctx, call{provider: providerName, method: "GET", url: base + "/" + u, key: key, headers: headers}, &out)
 		if err != nil {
 			// A key problem affects every URL: report it so the caller rotates keys.
 			if len(r.URLs) == 1 || apierr.KindOf(err).KeyProblem() || apierr.KindOf(err) == apierr.Canceled {
@@ -280,10 +280,54 @@ func (j *Jina) Extract(ctx context.Context, key string, r ExtractRequest) (*Extr
 	return resp, nil
 }
 
+func (j *Jina) Extract(ctx context.Context, key string, r ExtractRequest) (*ExtractResponse, error) {
+	return jinaExtract(ctx, j.h, "jina", j.h.baseURL("jina", "https://r.jina.ai"), key, j.headers(key), r)
+}
+
 func (j *Jina) Check(ctx context.Context, key string) (*Quota, error) {
 	_, err := j.Extract(ctx, key, ExtractRequest{URLs: []string{"https://example.com"}})
 	if err != nil {
 		return nil, err
 	}
 	return &Quota{Note: "key works"}, nil
+}
+
+// ---------- Local Jina ----------
+
+// JinaLocal connects to a self-hosted Jina Reader instance (e.g. ghcr.io/jina-ai/reader:oss).
+// It has no default URL and only activates once base_url is configured.
+type JinaLocal struct{ h *httpc }
+
+func (j *JinaLocal) Info() Info {
+	return Info{Name: "jina_local", Title: "本地 Jina", Search: false, Extract: true, ExtractKeyless: true, RequiresBaseURL: true,
+		CostUnit: "tokens", SignupURL: "https://github.com/jina-ai/reader", KeyHint: "可选（本地部署通常免 Key）",
+		Notes: "自建开源 Jina Reader（如 docker run -p 3000:8081 ghcr.io/jina-ai/reader:oss），在路由页填写 Base URL 后生效，仅支持网页正文提取。"}
+}
+
+func (j *JinaLocal) headers(key string) map[string]string {
+	h := map[string]string{"X-Return-Format": "markdown"}
+	if key != "" {
+		h["Authorization"] = "Bearer " + key
+	}
+	return h
+}
+
+func (j *JinaLocal) Search(ctx context.Context, key string, r SearchRequest) (*SearchResponse, error) {
+	return nil, ErrUnsupported
+}
+
+func (j *JinaLocal) Extract(ctx context.Context, key string, r ExtractRequest) (*ExtractResponse, error) {
+	base := j.h.baseURL("jina_local", "")
+	if base == "" {
+		return nil, &apierr.Error{Provider: "jina_local", Kind: apierr.BadRequest, Message: "未配置本地 Jina 的 Base URL（请在路由页设置）"}
+	}
+	return jinaExtract(ctx, j.h, "jina_local", base, key, j.headers(key), r)
+}
+
+func (j *JinaLocal) Check(ctx context.Context, key string) (*Quota, error) {
+	_, err := j.Extract(ctx, key, ExtractRequest{URLs: []string{"https://example.com"}})
+	if err != nil {
+		return nil, err
+	}
+	return &Quota{Note: "local jina works"}, nil
 }
