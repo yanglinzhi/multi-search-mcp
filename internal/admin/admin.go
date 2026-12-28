@@ -761,7 +761,7 @@ func (s *Server) testProvider(w http.ResponseWriter, r *http.Request) {
 		Error string `json:"error,omitempty"`
 		Note  string `json:"note,omitempty"`
 	}
-	var out []res
+	out := []res{}
 	for _, k := range s.Eng.Pool.Snapshot() {
 		if k.Provider != name || !k.Enabled {
 			continue
@@ -1108,6 +1108,12 @@ func (s *Server) portalMe(w http.ResponseWriter, r *http.Request) {
 				provs = append(provs, p)
 			}
 		}
+	}
+	if daily == nil {
+		daily = map[string]int{}
+	}
+	if provs == nil {
+		provs = []string{}
 	}
 	writeJSON(w, map[string]any{"client": c, "today": d, "month": m, "daily": daily, "providers": provs,
 		"version": s.Version})

@@ -2,9 +2,12 @@ package admin
 
 import (
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/joejoe168168/multi-search-mcp/internal/config"
+	"github.com/joejoe168168/multi-search-mcp/internal/keypool"
+	"github.com/joejoe168168/multi-search-mcp/internal/search"
 	"github.com/joejoe168168/multi-search-mcp/internal/store"
 )
 
@@ -133,5 +136,29 @@ func TestRotationEndsPortalSessions(t *testing.T) {
 	}
 	if s.portalClient(r) != nil {
 		t.Fatal("portal session survived rotating the key")
+	}
+}
+
+func TestEmptyKeysAndTestProviderReturnJSONArray(t *testing.T) {
+	s := newServer(t, config.Config{Listen: "127.0.0.1:8790"})
+	live := config.NewLive(config.Defaults())
+	pool, err := keypool.New(s.Store, live)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Eng = &search.Engine{Pool: pool, Store: s.Store, Live: live}
+
+	w := httptest.NewRecorder()
+	s.listKeys(w, httptest.NewRequest("GET", "/api/keys", nil))
+	if body := strings.TrimSpace(w.Body.String()); body != "[]" {
+		t.Fatalf("GET /api/keys on empty pool: got %q, want []", body)
+	}
+
+	w2 := httptest.NewRecorder()
+	req := httptest.NewRequest("POST", "/api/providers/tavily/test", nil)
+	req.SetPathValue("name", "tavily")
+	s.testProvider(w2, req)
+	if body := strings.TrimSpace(w2.Body.String()); body != "[]" {
+		t.Fatalf("POST /api/providers/tavily/test on empty pool: got %q, want []", body)
 	}
 }
