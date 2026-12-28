@@ -148,6 +148,8 @@ function statusPill(s, extra) {
   return `<span class="pill s-${esc(s)}">${esc(STATUS_LABEL[s] || s)}${extra ? ` · ${esc(extra)}` : ""}</span>`;
 }
 
+const isLocalProv = (n) => !!S.overview?.providers.find((x) => x.name === n)?.requires_base_url;
+
 function provHealth(p) {
   if (p.settings.disabled) return ["已停用", "disabled"];
   if (p.requires_base_url && !(p.settings?.base_url || "").trim()) return ["未配置地址", "disabled"];
@@ -199,11 +201,11 @@ function provCard(p) {
     <div class="prov-top"><div class="prov-icon" style="background:${color(p.name)}">${esc(p.title[0])}</div>
       <div class="grow"><div class="prov-name">${esc(p.title)}</div><div class="prov-caps">${caps}${p.search_rank >= 0 ? ` · 搜索顺序第 ${p.search_rank + 1} 位` : ""}</div></div>
       <span class="pill s-${hs}">${h}</span></div>
-    <div>${keyBar(p)}<div class="legend" style="margin-top:6px">${p.keys ? Object.entries(p.by_status).map(([s, n]) => `<span><i class="dot" style="background:${STATUS_COLOR[s]}"></i>${n} ${esc((STATUS_LABEL[s] || s).toLowerCase())}</span>`).join("") : `<span>${p.requires_base_url && !(p.settings?.base_url || "").trim() ? "请在路由页配置 Base URL" : "尚未添加 Key"}</span>`}</div></div>
+    <div>${p.requires_base_url ? `<div class="mono muted small trunc" title="${esc(p.settings?.base_url || "")}">${(p.settings?.base_url || "").trim() ? esc(p.settings.base_url) : "尚未配置服务地址"}</div>` : `${keyBar(p)}<div class="legend" style="margin-top:6px">${p.keys ? Object.entries(p.by_status).map(([s, n]) => `<span><i class="dot" style="background:${STATUS_COLOR[s]}"></i>${n} ${esc((STATUS_LABEL[s] || s).toLowerCase())}</span>`).join("") : `<span>尚未添加 Key</span>`}</div>`}</div>
     <div class="prov-stats"><div><b>${fmtN(p.today.calls)}</b><span>今日调用</span></div><div><b>${p.today.calls ? pct(p.today.ok, p.today.calls) + "%" : "—"}</b><span>成功率</span></div><div><b>${p.today.calls ? (p.today.avg_latency_ms / 1000).toFixed(1) + "s" : "—"}</b><span>平均延迟</span></div></div>
     ${q}${brk}
     <div class="row small muted"><span>近 7 天花费：${cost(p.week.cost, p.cost_unit)}</span><span class="grow"></span>
-      <button class="sm" data-act="goto-keys" data-p="${p.name}">${icon("key")} 管理 Key</button>
+      ${p.requires_base_url ? `<button class="sm" data-act="config-url" data-p="${p.name}">${icon("edit")} 配置地址</button>` : `<button class="sm" data-act="goto-keys" data-p="${p.name}">${icon("key")} 管理 Key</button>`}
       ${p.keys ? `<button class="sm" data-act="test-provider" data-p="${p.name}">${icon("test")} 测试</button>` : ""}
       ${p.keys && p.usable < p.keys ? `<button class="sm" data-act="reset-provider" data-p="${p.name}">${icon("undo")} 重置</button>` : ""}</div>
   </div>`;
@@ -273,6 +275,8 @@ function attemptRow(a) {
 // ---------- keys page ----------
 function renderKeys() {
   const ks = S.keys || [];
+  const keyProvs = PROVIDERS.filter((t) => !isLocalProv(t));
+  if (S.keyTab !== "all" && isLocalProv(S.keyTab)) S.keyTab = "all";
   const counts = { all: ks.length };
   for (const k of ks) counts[k.provider] = (counts[k.provider] || 0) + 1;
   let rows = ks.filter((k) => S.keyTab === "all" || k.provider === S.keyTab);
@@ -282,7 +286,7 @@ function renderKeys() {
   return `
   <div class="page-head"><div><h1>API Key</h1><p>Key 会自动轮换：被限流、额度用尽或已失效的 Key 会被临时停用，之后自己恢复。</p></div>
     <div class="row">${S.keyTab !== "all" && counts[S.keyTab] ? `<button data-act="test-provider" data-p="${S.keyTab}">${icon("test")} 全部测试</button>` : ""}<button class="primary" data-act="add-keys" data-p="${S.keyTab === "all" ? "" : S.keyTab}">${icon("plus")} 添加 Key</button></div></div>
-  <div class="tabs">${["all", ...PROVIDERS].map((t) => `<button class="${S.keyTab === t ? "on" : ""}" data-act="key-tab" data-t="${t}">${t === "all" ? "全部" : TITLES[t]} <span class="count">${counts[t] || 0}</span></button>`).join("")}</div>
+  <div class="tabs">${["all", ...keyProvs].map((t) => `<button class="${S.keyTab === t ? "on" : ""}" data-act="key-tab" data-t="${t}">${t === "all" ? "全部" : TITLES[t]} <span class="count">${counts[t] || 0}</span></button>`).join("")}</div>
   ${info ? `<div class="notice small" style="margin-bottom:12px">${esc(info.notes)} <a href="${esc(info.signup_url)}" target="_blank" rel="noopener">获取 Key →</a></div>` : ""}
   <div class="row" style="margin-bottom:12px"><input placeholder="按备注或 Key 筛选…" value="${esc(S.keyFilter)}" data-input="key-filter" style="width:260px">
     <select data-change="key-status"><option value="">全部状态</option>${Object.entries(STATUS_LABEL).map(([s, l]) => `<option value="${s}" ${S.keyStatus === s ? "selected" : ""}>${l}</option>`).join("")}</select>
@@ -322,7 +326,7 @@ function addKeysModal(pre) {
   const hint = (n) => { const i = info(n); return i ? `${esc(i.notes)} Key 格式：<code>${esc(i.key_hint)}</code>。<a href="${esc(i.signup_url)}" target="_blank" rel="noopener">获取 Key →</a>` : ""; };
   modal({
     title: "添加 API Key",
-    body: `<label class="field">Provider<select id="ak-p">${PROVIDERS.map((p) => `<option value="${p}" ${p === cur ? "selected" : ""}>${TITLES[p]}</option>`).join("")}</select></label>
+    body: `<label class="field">Provider<select id="ak-p">${PROVIDERS.filter((p) => !isLocalProv(p)).map((p) => `<option value="${p}" ${p === cur ? "selected" : ""}>${TITLES[p]}</option>`).join("")}</select></label>
       <div class="notice small" id="ak-hint">${hint(cur)}</div>
       <label class="field">Key <span class="hint">每行一个，或用逗号分隔；重复的会被忽略。</span><textarea id="ak-k" rows="6" placeholder="tvly-xxxxxxxx&#10;tvly-yyyyyyyy" spellcheck="false" autocomplete="off"></textarea></label>
       <label class="field">备注 <span class="hint">可选，例如账号或使用人；会应用到上面所有的 Key。</span><input id="ak-l" placeholder="个人、team-a、免费额度…"></label>
@@ -343,6 +347,38 @@ function addKeysModal(pre) {
           S.keyTab = $("#ak-p", ov)?.value || S.keyTab;
           await refresh();
         } catch (err) { toast(err.message, "err"); btn.disabled = false; btn.innerHTML = `${icon("plus")} 添加 Key`; }
+      };
+    },
+  });
+}
+
+function configURLModal(name) {
+  const p = S.overview?.providers.find((x) => x.name === name);
+  const title = TITLES[name] || name;
+  const curURL = S.settings?.providers?.[name]?.base_url || "";
+  const disabled = !!S.settings?.providers?.[name]?.disabled;
+  modal({
+    title: `配置 ${title} 服务地址`,
+    body: `${p?.notes ? `<div class="notice small">${esc(p.notes)}</div>` : ""}
+      <label class="field">Base URL <span class="hint">留空则停用该服务（不参与提取）。</span><input id="bu-url" value="${esc(curURL)}" placeholder="http://127.0.0.1:3000" spellcheck="false" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="bu-en" ${disabled ? "" : "checked"}> 启用 ${esc(title)}</label>`,
+    foot: `<button data-act="close-modal">取消</button><button class="primary" id="bu-go">保存</button>`,
+    onMount: (ov) => {
+      $("#bu-go", ov).onclick = async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+          const next = structuredClone(S.settings);
+          next.providers[name] = { ...(next.providers[name] || {}), base_url: $("#bu-url", ov).value.trim(), disabled: !$("#bu-en", ov).checked };
+          S.settings = await api("PUT", "/api/settings", next);
+          if (S.draft && !S.dirty) S.draft = structuredClone(S.settings);
+          closeModal();
+          toast(`${title} 地址已保存`, "ok");
+          await refresh();
+        } catch (err) {
+          toast(err.message, "err");
+          btn.disabled = false;
+        }
       };
     },
   });
@@ -740,6 +776,7 @@ const actions = {
   logout: async () => { await api("POST", "/api/logout"); S.authed = false; render(); },
   "add-keys": (el) => addKeysModal(el.dataset.p),
   "goto-keys": (el) => { S.keyTab = el.dataset.p; location.hash = "#/keys"; },
+  "config-url": (el) => configURLModal(el.dataset.p),
   "key-tab": (el) => { S.keyTab = el.dataset.t; render(); },
   "test-key": async (el) => {
     el.innerHTML = '<span class="spin"></span>';
