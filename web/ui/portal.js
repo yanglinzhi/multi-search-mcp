@@ -27,10 +27,10 @@ function toast(msg, kind = "") {
   setTimeout(() => el.remove(), kind === "err" ? 6000 : 3200);
 }
 
-const copyBtn = (text, label = "Copy") => `<button data-copy="${esc(text)}">${label}</button>`;
+const copyBtn = (text, label = "复制") => `<button data-copy="${esc(text)}">${label}</button>`;
 
 function meter(used, limit) {
-  if (!limit) return `<div class="stat"><b>${fmtN(used)}</b><span class="muted small"> no limit</span></div>`;
+  if (!limit) return `<div class="stat"><b>${fmtN(used)}</b><span class="muted small"> 不限</span></div>`;
   const p = Math.min(100, Math.round((used / limit) * 100));
   return `<div><div><b style="font-size:22px">${fmtN(used)}</b> <span class="muted">/ ${fmtN(limit)}</span></div>
     <div class="meter ${p >= 100 ? "bad" : p >= 80 ? "warn" : ""}" style="margin-top:6px"><i style="width:${p}%"></i></div></div>`;
@@ -41,7 +41,7 @@ function snippets(c) {
   const out = {};
   if (c.allow_mcp) {
     out.claude = { label: "Claude Code", text: `claude mcp add --transport http searchhub ${o}/mcp \\\n  --header "Authorization: Bearer ${tok}"` };
-    out.skill = { label: "Agent skill", text: `# Installs a SKILL.md + helper script for skills-aware agents\n# (default: ~/.claude/skills; pass another folder, e.g. ~/.codex/skills)\ncurl -fsSL ${o}/skill/install.sh | sh\nexport SEARCHHUB_API_KEY=${tok}\n\n# Or call the search API directly:\ncurl -s ${o}/v1/search -H "Authorization: Bearer ${tok}" \\\n  -H "Content-Type: application/json" -d '{"query": "latest Go release", "max_results": 5}'` };
+    out.skill = { label: "Agent Skill", text: `# 安装一份 SKILL.md 与辅助脚本，任何支持 skill 的 Agent 都能用\n# （默认目录 ~/.claude/skills，也可以指定别的目录，比如 ~/.codex/skills）\ncurl -fsSL ${o}/skill/install.sh | sh\nexport SEARCHHUB_API_KEY=${tok}\n\n# 或者直接调用搜索 API：\ncurl -s ${o}/v1/search -H "Authorization: Bearer ${tok}" \\\n  -H "Content-Type: application/json" -d '{"query": "latest Go release", "max_results": 5}'` };
     out.json = { label: "MCP JSON", text: JSON.stringify({ mcpServers: { searchhub: { type: "http", url: o + "/mcp", headers: { Authorization: `Bearer ${tok}` } } } }, null, 2) };
   }
   if (c.allow_proxy) {
@@ -53,9 +53,9 @@ function snippets(c) {
 
 function renderLogin() {
   return `<div class="login"><form class="card" id="login">
-    <div class="brand" style="padding:0"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></div><div>SearchHub<small>My access</small></div></div>
-    <label class="field">Your SearchHub key <span class="hint">Starts with <code>shub_</code>. Ask the administrator if you don't have one.</span><input type="password" id="k" autocomplete="current-password" autofocus></label>
-    <button class="primary" type="submit" style="justify-content:center">Sign in</button></form></div>`;
+    <div class="brand" style="padding:0"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></div><div>SearchHub<small>我的访问</small></div></div>
+    <label class="field">你的 SearchHub Key <span class="hint">以 <code>shub_</code> 开头。没有的话找管理员要一把。</span><input type="password" id="k" autocomplete="current-password" autofocus></label>
+    <button class="primary" type="submit" style="justify-content:center">登录</button></form></div>`;
 }
 
 function renderMe() {
@@ -67,45 +67,45 @@ function renderMe() {
   const sn = snippets(c);
   if (!sn[P.tab]) P.tab = Object.keys(sn)[0];
   const cur = sn[P.tab];
-  let status = `<span class="pill s-active">Active</span>`;
-  if (c.disabled) status = `<span class="pill s-disabled">Disabled by the administrator</span>`;
-  else if (exp && new Date(c.expires_at) < new Date()) status = `<span class="pill s-invalid">Expired</span>`;
+  let status = `<span class="pill s-active">正常</span>`;
+  if (c.disabled) status = `<span class="pill s-disabled">已被管理员停用</span>`;
+  else if (exp && new Date(c.expires_at) < new Date()) status = `<span class="pill s-invalid">已过期</span>`;
   const o = location.origin;
   return `<div class="portal">
-  <div class="top"><div class="brand" style="padding:0"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></div><div>SearchHub<small>Signed in as ${esc(c.name)}</small></div></div>
-    <div class="row"><button class="ghost sm" id="theme">Theme</button><button class="ghost sm" id="out">Sign out</button></div></div>
-  ${P.newKey ? `<div class="card" style="margin-bottom:16px"><div class="notice warn small">Your new key. Copy it now: it will not be shown again, and your old key no longer works.</div>
+  <div class="top"><div class="brand" style="padding:0"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></div><div>SearchHub<small>已登录：${esc(c.name)}</small></div></div>
+    <div class="row"><button class="ghost sm" id="theme">主题</button><button class="ghost sm" id="out">退出登录</button></div></div>
+  ${P.newKey ? `<div class="card" style="margin-bottom:16px"><div class="notice warn small">这是你的新 Key。请立刻复制：它不会再显示，旧 Key 也已经失效。</div>
     <div class="copybox" style="margin-top:10px"><code>${esc(P.newKey)}</code>${copyBtn(P.newKey)}</div></div>` : ""}
   <div class="grid g3" style="margin-bottom:16px">
-    <div class="card"><h2>Status</h2>${status}<p class="small muted" style="margin-bottom:0">Key <code>${esc(c.token_hint)}</code>${exp ? `<br>Valid until ${esc(exp)}` : ""}</p></div>
-    <div class="card"><h2>Today</h2>${meter(m.today, c.daily_limit)}</div>
-    <div class="card"><h2>This month</h2>${meter(m.month, c.monthly_limit)}</div>
+    <div class="card"><h2>状态</h2>${status}<p class="small muted" style="margin-bottom:0">Key <code>${esc(c.token_hint)}</code>${exp ? `<br>有效期至 ${esc(exp)}` : ""}</p></div>
+    <div class="card"><h2>今日</h2>${meter(m.today, c.daily_limit)}</div>
+    <div class="card"><h2>本月</h2>${meter(m.month, c.monthly_limit)}</div>
   </div>
   <div class="grid g2" style="margin-bottom:16px">
-    <div class="card"><h2>Your limits</h2>
+    <div class="card"><h2>你的限额</h2>
       <table class="kv-table"><tbody>
-        <tr><td class="muted small">Rate limit</td><td>${c.rpm_limit ? fmtN(c.rpm_limit) + " requests per minute" : "None"}</td></tr>
-        <tr><td class="muted small">Daily quota</td><td>${c.daily_limit ? fmtN(c.daily_limit) + " requests" : "None"}</td></tr>
-        <tr><td class="muted small">Monthly quota</td><td>${c.monthly_limit ? fmtN(c.monthly_limit) + " requests" : "None"}</td></tr>
-        <tr><td class="muted small">Can use</td><td>${[c.allow_mcp ? "MCP, search API, agent skill" : "", c.allow_proxy ? "Provider APIs" : ""].filter(Boolean).join(", ")}</td></tr>
-        <tr><td class="muted small">Providers</td><td>${m.providers.map((p) => TITLES[p] || p).join(", ")}</td></tr>
+        <tr><td class="muted small">速率限制</td><td>${c.rpm_limit ? "每分钟 " + fmtN(c.rpm_limit) + " 次请求" : "不限"}</td></tr>
+        <tr><td class="muted small">每日配额</td><td>${c.daily_limit ? fmtN(c.daily_limit) + " 次请求" : "不限"}</td></tr>
+        <tr><td class="muted small">每月配额</td><td>${c.monthly_limit ? fmtN(c.monthly_limit) + " 次请求" : "不限"}</td></tr>
+        <tr><td class="muted small">可用能力</td><td>${[c.allow_mcp ? "MCP、搜索 API、Agent Skill" : "", c.allow_proxy ? "Provider 兼容 API" : ""].filter(Boolean).join("、")}</td></tr>
+        <tr><td class="muted small">Provider</td><td>${m.providers.map((p) => TITLES[p] || p).join("、")}</td></tr>
       </tbody></table>
-      <p class="small muted" style="margin-bottom:0">When a limit is reached, requests get HTTP 429 with a <code>Retry-After</code> header.</p></div>
-    <div class="card"><h2>Last 30 days</h2>
-      <div class="bars">${vals.map((v, i) => `<i class="${v ? "" : "zero"}" style="height:${Math.max(2, (v / top) * 100)}%" title="${days[i]}: ${v} requests"></i>`).join("")}</div>
-      <div class="row small muted" style="justify-content:space-between;margin-top:4px"><span>${days[0]}</span><span>today</span></div></div>
+      <p class="small muted" style="margin-bottom:0">达到限额后，请求会返回 HTTP 429，并带上 <code>Retry-After</code> 响应头。</p></div>
+    <div class="card"><h2>近 30 天</h2>
+      <div class="bars">${vals.map((v, i) => `<i class="${v ? "" : "zero"}" style="height:${Math.max(2, (v / top) * 100)}%" title="${days[i]}：${v} 次请求"></i>`).join("")}</div>
+      <div class="row small muted" style="justify-content:space-between;margin-top:4px"><span>${days[0]}</span><span>今天</span></div></div>
   </div>
-  <div class="card" style="margin-bottom:16px"><h2>Endpoints</h2>
+  <div class="card" style="margin-bottom:16px"><h2>接入地址</h2>
     <table class="kv-table"><tbody>
       ${c.allow_mcp ? `<tr><td class="muted small">MCP</td><td><div class="copybox"><code>${esc(o)}/mcp</code>${copyBtn(o + "/mcp")}</div></td></tr>
-        <tr><td class="muted small">Search API</td><td><div class="copybox"><code>${esc(o)}/v1/search</code>${copyBtn(o + "/v1/search")}</div></td><td class="small muted" style="padding-left:8px;white-space:nowrap">key in <code>Authorization: Bearer</code></td></tr>` : ""}
-      ${c.allow_proxy ? m.providers.map((p) => `<tr><td class="muted small">${TITLES[p] || p}</td><td><div class="copybox"><code>${esc(o)}/${p}</code>${copyBtn(o + "/" + p)}</div></td><td class="small muted" style="padding-left:8px;white-space:nowrap">key in <code>${AUTH[p]}</code></td></tr>`).join("") : ""}
+        <tr><td class="muted small">搜索 API</td><td><div class="copybox"><code>${esc(o)}/v1/search</code>${copyBtn(o + "/v1/search")}</div></td><td class="small muted" style="padding-left:8px;white-space:nowrap">Key 放在 <code>Authorization: Bearer</code></td></tr>` : ""}
+      ${c.allow_proxy ? m.providers.map((p) => `<tr><td class="muted small">${TITLES[p] || p}</td><td><div class="copybox"><code>${esc(o)}/${p}</code>${copyBtn(o + "/" + p)}</div></td><td class="small muted" style="padding-left:8px;white-space:nowrap">Key 放在 <code>${AUTH[p]}</code></td></tr>`).join("") : ""}
     </tbody></table>
-    ${c.allow_proxy ? `<p class="small muted" style="margin-bottom:0">Use these exactly like the real APIs: same paths, request bodies and responses. Put your SearchHub key where the provider's key would go.</p>` : ""}</div>
-  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px;gap:8px"><h2 style="margin:0">Setup</h2>
+    ${c.allow_proxy ? `<p class="small muted" style="margin-bottom:0">用法和官方 API 完全一致：路径、请求体、响应都一样。把你的 SearchHub Key 填在原本放 Provider Key 的位置即可。</p>` : ""}</div>
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px;gap:8px"><h2 style="margin:0">接入配置</h2>
     <div class="seg">${Object.entries(sn).map(([k, v]) => `<button class="${P.tab === k ? "on" : ""}" data-tab="${k}">${v.label}</button>`).join("")}</div></div>
     <div class="copybox"><pre class="mono">${esc(cur.text)}</pre>${copyBtn(cur.text)}</div>
-    <div class="row" style="justify-content:space-between;margin-top:16px"><span class="small muted">Key leaked or shared by mistake? Issue yourself a new one.</span><button id="rotate">Issue a new key</button></div></div>
+    <div class="row" style="justify-content:space-between;margin-top:16px"><span class="small muted">Key 泄露或误发了？可以自己签发一把新的。</span><button id="rotate">签发新 Key</button></div></div>
   </div>`;
 }
 
@@ -129,12 +129,12 @@ document.addEventListener("click", async (e) => {
   const t = e.target.closest("button");
   if (!t) return;
   try {
-    if (t.dataset.copy != null) { await navigator.clipboard.writeText(t.dataset.copy); toast("Copied", "ok"); }
+    if (t.dataset.copy != null) { await navigator.clipboard.writeText(t.dataset.copy); toast("已复制", "ok"); }
     else if (t.dataset.tab) { P.tab = t.dataset.tab; render(); }
     else if (t.id === "out") { await api("POST", "/api/portal/logout"); P.me = null; P.newKey = null; render(); }
     else if (t.id === "theme") { const th = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = th; localStorage.setItem("theme", th); }
     else if (t.id === "rotate") {
-      if (!confirm("Issue a new key? Your current key stops working immediately, so update every place that uses it.")) return;
+      if (!confirm("签发新 Key？当前这把会立即失效，记得把用到它的地方都更新一遍。")) return;
       const r = await api("POST", "/api/portal/rotate");
       P.newKey = r.token; await load(); scrollTo(0, 0);
     }

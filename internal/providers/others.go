@@ -19,7 +19,7 @@ type Brave struct{ h *httpc }
 func (b *Brave) Info() Info {
 	return Info{Name: "brave", Title: "Brave Search", Search: true, CostUnit: "requests",
 		SignupURL: "https://api-dashboard.search.brave.com", KeyHint: "X-Subscription-Token",
-		Notes: "Independent web index. Domain filters are sent as site: operators."}
+		Notes: "独立的网页索引。域名筛选会以 site: 操作符发送。"}
 }
 
 func (b *Brave) Search(ctx context.Context, key string, r SearchRequest) (*SearchResponse, error) {
@@ -85,7 +85,7 @@ type Firecrawl struct{ h *httpc }
 func (f *Firecrawl) Info() Info {
 	return Info{Name: "firecrawl", Title: "Firecrawl", Search: true, Extract: true, CostUnit: "credits",
 		SignupURL: "https://www.firecrawl.dev/app", KeyHint: "fc-…", QuotaAPI: true,
-		Notes: "Strong page scraping (JS-rendered pages to markdown). Search costs ~2 credits per 10 results."}
+		Notes: "页面抓取能力强（JS 渲染的页面也能转成 markdown）。搜索约每 10 条结果 2 个额度。"}
 }
 
 func (f *Firecrawl) base() string { return f.h.baseURL("firecrawl", "https://api.firecrawl.dev") }
@@ -198,7 +198,7 @@ type Jina struct{ h *httpc }
 func (j *Jina) Info() Info {
 	return Info{Name: "jina", Title: "Jina Reader", Search: true, Extract: true, ExtractKeyless: true, CostUnit: "tokens",
 		SignupURL: "https://jina.ai/api-dashboard", KeyHint: "jina_…",
-		Notes: "Reader turns any URL into markdown; works keyless (≈20 req/min). Search needs a key."}
+		Notes: "Reader 能把任意 URL 转成 markdown，不填 Key 也能用（约 20 次/分钟）；搜索功能需要 Key。"}
 }
 
 func (j *Jina) headers(key string) map[string]string {

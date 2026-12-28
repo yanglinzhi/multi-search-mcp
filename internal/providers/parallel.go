@@ -12,7 +12,7 @@ type Parallel struct{ h *httpc }
 func (p *Parallel) Info() Info {
 	return Info{Name: "parallel", Title: "Parallel", Search: true, Extract: true, CostUnit: "requests",
 		SignupURL: "https://platform.parallel.ai", KeyHint: "x-api-key",
-		Notes: "Objective-driven search returning dense excerpts built for LLMs. Uses the REST v1 API."}
+		Notes: "面向目标的搜索，返回为 LLM 优化的密集摘录。走 REST v1 API。"}
 }
 
 func (p *Parallel) base() string { return p.h.baseURL("parallel", "https://api.parallel.ai") }

@@ -161,7 +161,7 @@ func (s *Server) Handler(mcpHandler http.Handler) (http.Handler, error) {
 	// proxy included) has the same DNS-rebinding protection.
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.allowedHost(r) {
-			http.Error(w, fmt.Sprintf("Forbidden: invalid Host header %q (set public_url)", r.Host), http.StatusForbidden)
+			http.Error(w, fmt.Sprintf("已拒绝请求：Host 头无效 %q（请在配置中设置 public_url）", r.Host), http.StatusForbidden)
 			return
 		}
 		mux.ServeHTTP(w, r)
@@ -450,12 +450,12 @@ func (s *Server) validSession(r *http.Request) bool {
 func (s *Server) authed(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !s.validSession(r) {
-			writeErr(w, http.StatusUnauthorized, "login required")
+			writeErr(w, http.StatusUnauthorized, "请先登录")
 			return
 		}
 		// CSRF: state-changing requests must be JSON from our own page.
 		if r.Method != http.MethodGet && r.Header.Get("X-Requested-With") != "searchhub" && bearer(r) == "" {
-			writeErr(w, http.StatusForbidden, "missing X-Requested-With header")
+			writeErr(w, http.StatusForbidden, "缺少 X-Requested-With 请求头")
 			return
 		}
 		h(w, r)
@@ -473,14 +473,14 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	ip := clientIP(r)
 	if s.logins.blocked(ip) {
 		w.Header().Set("Retry-After", "900")
-		writeErr(w, http.StatusTooManyRequests, "too many failed sign-ins; try again in 15 minutes")
+		writeErr(w, http.StatusTooManyRequests, "登录失败次数过多，请 15 分钟后再试")
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(in.Token)), []byte(s.AdminToken)) != 1 {
 		s.logins.fail(ip)
 		slog.Warn("failed admin sign-in", "ip", ip)
 		time.Sleep(700 * time.Millisecond)
-		writeErr(w, http.StatusUnauthorized, "wrong admin token")
+		writeErr(w, http.StatusUnauthorized, "管理员令牌不正确")
 		return
 	}
 	exp := time.Now().Add(14 * 24 * time.Hour).Unix()
@@ -635,12 +635,12 @@ func (s *Server) addKeys(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, ok := s.Eng.Provs[in.Provider]; !ok {
-		writeErr(w, 400, "unknown provider")
+		writeErr(w, 400, "未知的 Provider")
 		return
 	}
 	list := config.SplitKeys(in.Keys)
 	if len(list) == 0 {
-		writeErr(w, 400, "no keys given")
+		writeErr(w, 400, "没有提供任何 Key")
 		return
 	}
 	before := map[int64]bool{}
@@ -681,7 +681,7 @@ func pathID(r *http.Request) (int64, error) {
 func (s *Server) updateKey(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
-		writeErr(w, 400, "bad id")
+		writeErr(w, 400, "ID 无效")
 		return
 	}
 	var in struct {
@@ -704,7 +704,7 @@ func (s *Server) updateKey(w http.ResponseWriter, r *http.Request) {
 func (s *Server) deleteKey(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
-		writeErr(w, 400, "bad id")
+		writeErr(w, 400, "ID 无效")
 		return
 	}
 	if err := s.Eng.Pool.Delete(id); err != nil {
@@ -717,7 +717,7 @@ func (s *Server) deleteKey(w http.ResponseWriter, r *http.Request) {
 func (s *Server) testKey(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
-		writeErr(w, 400, "bad id")
+		writeErr(w, 400, "ID 无效")
 		return
 	}
 	start := time.Now()
@@ -735,7 +735,7 @@ func (s *Server) testKey(w http.ResponseWriter, r *http.Request) {
 func (s *Server) resetKey(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
-		writeErr(w, 400, "bad id")
+		writeErr(w, 400, "ID 无效")
 		return
 	}
 	if err := s.Eng.Pool.ResetCooldown(id); err != nil {
@@ -797,7 +797,7 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 	for _, list := range [][]string{in.Search.Order, in.Extract.Order} {
 		for _, n := range list {
 			if _, ok := s.Eng.Provs[n]; !ok {
-				writeErr(w, 400, "unknown provider in order: "+n)
+				writeErr(w, 400, "排序列表中有未知的 Provider："+n)
 				return
 			}
 		}
@@ -949,7 +949,7 @@ func (in clientIn) limits() (store.ClientLimits, error) {
 func (s *Server) addClient(w http.ResponseWriter, r *http.Request) {
 	var in clientIn
 	if err := readJSON(r, &in); err != nil || strings.TrimSpace(in.Name) == "" {
-		writeErr(w, 400, "name required")
+		writeErr(w, 400, "请填写名称")
 		return
 	}
 	l, err := in.limits()
@@ -969,12 +969,12 @@ func (s *Server) addClient(w http.ResponseWriter, r *http.Request) {
 func (s *Server) updateClient(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
-		writeErr(w, 400, "bad id")
+		writeErr(w, 400, "ID 无效")
 		return
 	}
 	var in clientIn
 	if err := readJSON(r, &in); err != nil || strings.TrimSpace(in.Name) == "" {
-		writeErr(w, 400, "name required")
+		writeErr(w, 400, "请填写名称")
 		return
 	}
 	l, err := in.limits()
@@ -993,7 +993,7 @@ func (s *Server) updateClient(w http.ResponseWriter, r *http.Request) {
 func (s *Server) rotateClient(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
-		writeErr(w, 400, "bad id")
+		writeErr(w, 400, "ID 无效")
 		return
 	}
 	tok := RandomToken("shub_", 24)
@@ -1008,7 +1008,7 @@ func (s *Server) rotateClient(w http.ResponseWriter, r *http.Request) {
 func (s *Server) deleteClient(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
-		writeErr(w, 400, "bad id")
+		writeErr(w, 400, "ID 无效")
 		return
 	}
 	if err := s.Store.DeleteClient(id); err != nil {
@@ -1069,18 +1069,18 @@ func (s *Server) portalLogin(w http.ResponseWriter, r *http.Request) {
 	ip := clientIP(r)
 	if s.logins.blocked(ip) {
 		w.Header().Set("Retry-After", "900")
-		writeErr(w, http.StatusTooManyRequests, "too many failed sign-ins; try again in 15 minutes")
+		writeErr(w, http.StatusTooManyRequests, "登录失败次数过多，请 15 分钟后再试")
 		return
 	}
 	c, err := s.Access.Authenticate(strings.TrimSpace(in.Token))
 	if err != nil {
-		writeErr(w, 500, "auth error")
+		writeErr(w, 500, "认证出错")
 		return
 	}
 	if c == nil {
 		s.logins.fail(ip)
 		time.Sleep(700 * time.Millisecond)
-		writeErr(w, http.StatusUnauthorized, "unknown API key")
+		writeErr(w, http.StatusUnauthorized, "API Key 无效")
 		return
 	}
 	s.setPortalCookie(w, r, c)
@@ -1095,7 +1095,7 @@ func (s *Server) portalLogout(w http.ResponseWriter, r *http.Request) {
 func (s *Server) portalMe(w http.ResponseWriter, r *http.Request) {
 	c := s.portalClient(r)
 	if c == nil {
-		writeErr(w, http.StatusUnauthorized, "sign in with your API key")
+		writeErr(w, http.StatusUnauthorized, "请用你的 API Key 登录")
 		return
 	}
 	d, m := s.Access.Usage(c.ID)
@@ -1116,11 +1116,11 @@ func (s *Server) portalMe(w http.ResponseWriter, r *http.Request) {
 func (s *Server) portalRotate(w http.ResponseWriter, r *http.Request) {
 	c := s.portalClient(r)
 	if c == nil {
-		writeErr(w, http.StatusUnauthorized, "sign in with your API key")
+		writeErr(w, http.StatusUnauthorized, "请用你的 API Key 登录")
 		return
 	}
 	if r.Header.Get("X-Requested-With") != "searchhub" {
-		writeErr(w, http.StatusForbidden, "missing X-Requested-With header")
+		writeErr(w, http.StatusForbidden, "缺少 X-Requested-With 请求头")
 		return
 	}
 	tok := RandomToken("shub_", 24)
@@ -1152,7 +1152,7 @@ func (s *Server) restClient(w http.ResponseWriter, r *http.Request) (c *store.Cl
 	}
 	c, err := s.Access.Authenticate(tok)
 	if err != nil {
-		writeErr(w, 500, "auth error")
+		writeErr(w, 500, "认证出错")
 		return nil, false
 	}
 	if c == nil {
@@ -1219,7 +1219,7 @@ func (s *Server) restSearch(w http.ResponseWriter, r *http.Request) {
 		in.IncludeAnswer, in.NoCache = q.Get("include_answer") == "true", q.Get("no_cache") == "true"
 		in.Objective = q.Get("objective")
 	} else if err := readJSON(r, &in); err != nil {
-		writeErr(w, 400, "invalid JSON body: "+err.Error())
+		writeErr(w, 400, "请求体 JSON 无效："+err.Error())
 		return
 	}
 	if err := in.Validate(); err != nil {
@@ -1248,7 +1248,7 @@ func (s *Server) restExtract(w http.ResponseWriter, r *http.Request) {
 		in.StartIndex, _ = strconv.Atoi(q.Get("start_index"))
 		in.Providers, in.NoCache = splitCSV(q.Get("providers")), q.Get("no_cache") == "true"
 	} else if err := readJSON(r, &in); err != nil {
-		writeErr(w, 400, "invalid JSON body: "+err.Error())
+		writeErr(w, 400, "请求体 JSON 无效："+err.Error())
 		return
 	}
 	if err := in.Validate(); err != nil {
@@ -1294,7 +1294,7 @@ func (s *Server) skillFile(w http.ResponseWriter, r *http.Request) {
 func readJSON(r *http.Request, v any) error {
 	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20))
 	if err := dec.Decode(v); err != nil {
-		return errors.New("invalid JSON body: " + err.Error())
+		return errors.New("请求体 JSON 无效：" + err.Error())
 	}
 	return nil
 }

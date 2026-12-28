@@ -14,7 +14,7 @@ type Exa struct{ h *httpc }
 func (e *Exa) Info() Info {
 	return Info{Name: "exa", Title: "Exa", Search: true, Extract: true, CostUnit: "USD",
 		SignupURL: "https://dashboard.exa.ai", KeyHint: "uuid-style key",
-		Notes: "Neural search with highlights; strong for research, companies, papers. Billed in dollars per request."}
+		Notes: "语义检索并附带摘要片段，适合调研、公司、论文类查询。按美元/次计费。"}
 }
 
 func (e *Exa) base() string { return e.h.baseURL("exa", "https://api.exa.ai") }

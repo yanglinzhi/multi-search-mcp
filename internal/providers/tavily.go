@@ -13,7 +13,7 @@ type Tavily struct{ h *httpc }
 func (t *Tavily) Info() Info {
 	return Info{Name: "tavily", Title: "Tavily", Search: true, Extract: true, CostUnit: "credits",
 		SignupURL: "https://app.tavily.com", KeyHint: "tvly-…", QuotaAPI: true,
-		Notes: "Search 1 credit (advanced 2). Extract 1 credit per 5 URLs. Free plan: 1,000 credits/month."}
+		Notes: "搜索每次 1 个额度（advanced 2 个），提取每 5 个 URL 1 个额度。免费套餐每月 1,000 个额度。"}
 }
 
 func (t *Tavily) base() string { return t.h.baseURL("tavily", "https://api.tavily.com") }
