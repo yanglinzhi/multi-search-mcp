@@ -678,7 +678,7 @@ func (p *Pool) Snapshot() []KeyView {
 	defer p.mu.Unlock()
 	now := time.Now()
 	p.rollPeriods(now)
-	var out []KeyView
+	out := []KeyView{}
 	for _, ks := range p.keys {
 		for _, k := range ks {
 			daily, monthly := p.limits(k)

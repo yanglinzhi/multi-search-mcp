@@ -271,7 +271,7 @@ function attemptRow(a) {
 
 // ---------- keys page ----------
 function renderKeys() {
-  const ks = S.keys;
+  const ks = S.keys || [];
   const counts = { all: ks.length };
   for (const k of ks) counts[k.provider] = (counts[k.provider] || 0) + 1;
   let rows = ks.filter((k) => S.keyTab === "all" || k.provider === S.keyTab);
@@ -695,7 +695,7 @@ function renderLogin() {
 // ---------- data loading ----------
 async function loadMe() { S.me = await api("GET", "/api/me"); }
 async function loadOverview() { S.overview = await api("GET", "/api/overview"); S.settings = S.overview.settings; }
-async function loadKeys() { S.keys = await api("GET", "/api/keys"); }
+async function loadKeys() { S.keys = (await api("GET", "/api/keys")) || []; }
 async function loadUsage() { S.usage = await api("GET", "/api/usage?days=14"); }
 async function loadRequests(more) {
   const before = more && S.requests.length ? S.requests[S.requests.length - 1].id : 0;
@@ -760,7 +760,7 @@ const actions = {
     const p = el.dataset.p;
     el.disabled = true; el.innerHTML = '<span class="spin"></span> 测试中…';
     try {
-      const r = await api("POST", `/api/providers/${p}/test`);
+      const r = (await api("POST", `/api/providers/${p}/test`)) || [];
       const bad = r.filter((x) => !x.ok).length;
       toast(`${TITLES[p]}：${r.length - bad}/${r.length} 个 Key 可用`, bad ? "err" : "ok");
     } catch (e) { toast(e.message, "err"); }
